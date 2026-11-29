@@ -23,7 +23,7 @@ public record Montant(BigDecimal valeur) {
 		if (valeur.signum() <= 0) {                               // signum() : -1 négatif, 0 nul, 1 positif
 			throw new MontantInvalideException("Le montant doit être strictement positif (RG-02) : " + valeur);
 		}
-		if (valeur.stripTrailingZeros().scale() > 2) {            // 12.340 est accepté, 12.345 est refusé
+		if (valeur.scale() > 2) {                                // RG-02 stricte : 12.340 et 12.345 sont refusés, sans arrondi.
 			throw new MontantInvalideException("Le montant a plus de 2 décimales (RG-02) : " + valeur);
 		}
 		valeur = valeur.setScale(2);                              // normalisation : 7.5 devient 7.50 (sans perte)
@@ -41,6 +41,10 @@ public record Montant(BigDecimal valeur) {
 		}
 	}
 
+	/** Fabrique un Montant depuis un décimal exact déjà disponible, sans arrondir une saisie invalide. */
+	public static Montant de(BigDecimal valeur) { // Surcharge de de(String) : même nom, autre type d'entrée.
+		return new Montant(valeur); // Le constructeur garantit RG-02 et normalise la valeur à deux décimales.
+	}
 	/**
 	 * Fabrique un Montant à partir d'un RÉSULTAT DE CALCUL (intérêts, frais…), qui peut avoir plus de 2 décimales.
 	 * RG-13 : arrondi au centime selon l'arrondi bancaire HALF_EVEN (1.005 → 1.00 ; 1.015 → 1.02).
