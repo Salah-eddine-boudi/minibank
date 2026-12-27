@@ -37,4 +37,46 @@ class CompteTest {
             .isInstanceOf(CompteIndisponibleException.class);         // Refus à cause du statut.
         assertThat(compte.solde()).isEqualByComparingTo("150.00");    // 100 + 50, rien n'est sorti.
     }
+
+    @Test // RG-07 : un seul centime restant suffit à empêcher la clôture.
+    void RG07_cloture_refusee_si_solde_non_nul() {
+        var compte = new CompteCourant("MB0000000001"); // Un compte actif.
+        compte.crediter(Montant.de("0.01"));            // Il reste 1 centime : le cas limite.
+
+        assertThatThrownBy(() -> compte.cloturer())     // Karim tente de clôturer.
+            .hasFieldOrPropertyWithValue("code", "CLOTURE_IMPOSSIBLE"); // Refus pour le bon motif.
+
+        compte.crediter(Montant.de("10.00"));           // Le compte est resté actif : il reçoit encore de l'argent.
+        assertThat(compte.solde()).isEqualByComparingTo("10.01"); // 0,01 + 10,00.
+    }
+
+    @Test // RG-06 : un compte clôturé n'accepte plus aucune opération.
+    void RG06_compte_cloture_refuse_credit_et_debit() {
+        var compte = new CompteCourant("MB0000000001"); // Solde à 0 € : la clôture est permise.
+        compte.cloturer();                              // Karim clôture le compte.
+
+        assertThatThrownBy(() -> compte.crediter(Montant.de("50.00"))) // Un virement arrive trop tard.
+            .isInstanceOf(CompteIndisponibleException.class);          // Refus à cause du statut.
+        assertThatThrownBy(() -> compte.debiter(Montant.de("20.00")))  // Quelqu'un tente un retrait.
+            .isInstanceOf(CompteIndisponibleException.class);          // Le statut est contrôlé avant le solde.
+        assertThat(compte.solde()).isEqualByComparingTo("0.00");       // Le solde n'a pas bougé.
+    }
+
+    @Test // Diagramme d'états : la clôture est définitive.
+    void RG06_compte_cloture_ne_peut_pas_etre_bloque() {
+        var compte = new CompteCourant("MB0000000001"); // Un compte à 0 €.
+        compte.cloturer();                              // Il est clôturé.
+
+        assertThatThrownBy(() -> compte.bloquer())      // Le bloquer lui permettrait de recevoir à nouveau de l'argent.
+            .isInstanceOf(CompteIndisponibleException.class); // Donc on refuse.
+    }
+
+    @Test // Diagramme d'états : aucune flèche ne va de BLOQUE à CLOTURE.
+    void RG06_compte_bloque_ne_peut_pas_etre_cloture() {
+        var compte = new CompteCourant("MB0000000001"); // Un compte à 0 € : le solde n'est pas l'obstacle.
+        compte.bloquer();                               // Il est bloqué.
+
+        assertThatThrownBy(() -> compte.cloturer())     // On tente de le clôturer sans le débloquer.
+            .isInstanceOf(CompteIndisponibleException.class); // Refus à cause du statut.
+    }
 }
