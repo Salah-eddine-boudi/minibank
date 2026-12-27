@@ -79,4 +79,32 @@ class CompteTest {
         assertThatThrownBy(() -> compte.cloturer())     // On tente de le clôturer sans le débloquer.
             .isInstanceOf(CompteIndisponibleException.class); // Refus à cause du statut.
     }
+
+    @Test // RG-06 : une fois débloqué, le compte fonctionne à nouveau normalement.
+    void RG06_compte_debloque_accepte_a_nouveau_un_debit() {
+        var compte = new CompteCourant("MB0000000001"); // Le compte de Claire.
+        compte.crediter(Montant.de("100.00"));          // Elle a 100 €.
+        compte.bloquer();                               // Karim bloque le compte après le vol.
+        compte.debloquer();                             // Le problème est réglé : il le débloque.
+
+        compte.debiter(Montant.de("20.00"));            // Claire retire 20 € : accepté.
+        assertThat(compte.solde()).isEqualByComparingTo("80.00"); // 100 - 20.
+    }
+
+    @Test // Diagramme d'états : débloquer ne doit jamais rouvrir un compte clôturé.
+    void RG06_compte_cloture_ne_peut_pas_etre_debloque() {
+        var compte = new CompteCourant("MB0000000001"); // Un compte à 0 €.
+        compte.cloturer();                              // Il est clôturé.
+
+        assertThatThrownBy(() -> compte.debloquer())    // On tente de le réactiver.
+            .isInstanceOf(CompteIndisponibleException.class); // Refus : la clôture est définitive.
+    }
+
+    @Test // Diagramme d'états : on ne débloque que ce qui est bloqué.
+    void RG06_compte_actif_ne_peut_pas_etre_debloque() {
+        var compte = new CompteCourant("MB0000000001"); // Un compte actif, jamais bloqué.
+
+        assertThatThrownBy(() -> compte.debloquer())    // L'action n'a pas de sens ici.
+            .isInstanceOf(CompteIndisponibleException.class); // Refus à cause du statut.
+    }
 }

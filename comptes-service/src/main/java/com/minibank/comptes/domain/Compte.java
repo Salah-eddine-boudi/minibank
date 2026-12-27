@@ -39,6 +39,13 @@ public abstract class Compte { // Comportement commun aux types de comptes.
         statut = StatutCompte.BLOQUE; // Le compte change d'état.
     }
 
+    public void debloquer() { // Action du conseiller, quand le problème est réglé.
+        if (statut != StatutCompte.BLOQUE) { // Seul un compte bloqué peut être débloqué.
+            throw new CompteIndisponibleException(statut); // Actif ou clôturé : refus, le statut ne change pas.
+        }
+        statut = StatutCompte.ACTIF; // Le compte fonctionne à nouveau normalement.
+    }
+
     public void cloturer() { // Fin de vie du compte.
         verifierActif(); // Un compte bloqué ou déjà clôturé ne peut pas être clôturé.
         if (solde.signum() != 0) { // RG-07 : signum() vaut 0 seulement si le solde est nul.
