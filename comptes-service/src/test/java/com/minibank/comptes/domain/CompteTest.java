@@ -1,6 +1,9 @@
 package com.minibank.comptes.domain; // Tests du domaine bancaire.
 
 import org.junit.jupiter.api.Test; // Permet à JUnit de découvrir le test.
+import org.junit.jupiter.params.ParameterizedTest; // Rejoue un scénario avec plusieurs valeurs.
+import org.junit.jupiter.params.provider.NullAndEmptySource; // Fournit null et le texte vide.
+import org.junit.jupiter.params.provider.ValueSource; // Fournit les numéros à refuser.
 import static org.assertj.core.api.Assertions.assertThat; // Vérifie une valeur.
 import static org.assertj.core.api.Assertions.assertThatThrownBy; // Vérifie un refus.
 import com.minibank.comptes.exception.SoldeInsuffisantException; // Motif métier attendu.
@@ -106,5 +109,25 @@ class CompteTest {
 
         assertThatThrownBy(() -> compte.debloquer())    // L'action n'a pas de sens ici.
             .isInstanceOf(CompteIndisponibleException.class); // Refus à cause du statut.
+    }
+
+    @Test // RG-01 : MB suivi de 10 chiffres.
+    void RG01_accepte_un_numero_au_bon_format() {
+        assertThat(new CompteCourant("MB0001234567").numero()).isEqualTo("MB0001234567"); // Exemple du cahier des charges.
+    }
+
+    @ParameterizedTest // RG-01 : chaque valeur casse le format d'une façon différente.
+    @NullAndEmptySource // Numéro absent ou vide.
+    @ValueSource(strings = {
+        "MB000123456",   // 9 chiffres : un de moins.
+        "MB00012345678", // 11 chiffres : un de trop.
+        "mb0001234567",  // Préfixe en minuscules.
+        "FR0001234567",  // Mauvais préfixe.
+        "MB00012345A7",  // Une lettre parmi les chiffres.
+        " MB0001234567"  // Espace au début.
+    })
+    void RG01_refuse_un_numero_au_mauvais_format(String numero) {
+        assertThatThrownBy(() -> new CompteCourant(numero)) // Le compte ne doit jamais exister.
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

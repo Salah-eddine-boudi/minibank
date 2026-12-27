@@ -1,19 +1,24 @@
 package com.minibank.comptes.domain; // Modèle métier des comptes.
 
 import java.math.BigDecimal; // Représente le solde en décimal exact.
-import java.util.Objects; // Contrôle la présence du numéro à la création.
+import java.util.regex.Pattern; // Décrit le format attendu du numéro.
 
 import com.minibank.comptes.exception.CompteIndisponibleException; // Refus dû au statut du compte.
 import com.minibank.comptes.exception.RegleMetierException; // Refus métier identifié par un code.
 import com.minibank.comptes.exception.SoldeInsuffisantException; // Motif métier d'un retrait trop élevé.
 
 public abstract class Compte { // Comportement commun aux types de comptes.
+    private static final Pattern FORMAT_NUMERO = Pattern.compile("MB[0-9]{10}"); // RG-01 : MB + 10 chiffres.
+
     private final String numero; // L'identifiant est fixé à l'ouverture.
     private BigDecimal solde = new BigDecimal("0.00"); // Un compte neuf commence à zéro euro.
     private StatutCompte statut = StatutCompte.ACTIF; // Un compte neuf est actif.
 
     protected Compte(String numero) { // La sous-classe fournit le numéro du compte.
-        this.numero = Objects.requireNonNull(numero, "Le numéro de compte est obligatoire");
+        if (numero == null || !FORMAT_NUMERO.matcher(numero).matches()) { // matches() contrôle le texte entier.
+            throw new IllegalArgumentException("Numéro de compte invalide, format attendu : MB + 10 chiffres (RG-01)");
+        }
+        this.numero = numero; // Le numéro est valide et ne changera plus.
     }
 
     public String numero() { return numero; } // Donne accès au numéro en lecture.
